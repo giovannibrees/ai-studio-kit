@@ -226,9 +226,11 @@ def snap(words, t, side):
     after = [w for w in words if w['e'] >= t - 0.15]
     if not after: w = words[-1]; return w['e'] + 0.3, w
     w = after[0]
-    for x in after[:12]:
+    for k, x in enumerate(after[:12]):
         if x['e'] - w['e'] > 1.5: break
-        if x['w'].endswith(('.', '?', '!')): w = x; break
+        nxt = after[k + 1] if k + 1 < len(after) else None
+        # stop at a full stop, or at a real pause when the transcript has no punctuation
+        if x['w'].endswith(('.', '?', '!')) or nxt is None or nxt['s'] - x['e'] > 0.45: w = x; break
     return w['e'] + 0.3, w
 
 
@@ -316,7 +318,13 @@ def render(a):
         ass_captions(words, s, ass)
         W, H = map(int, subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
                                         '-of', 'csv=p=0', src], capture_output=True, text=True).stdout.strip().split(',')[:2]) if t['has_video'] else (0, 0)
-        if t['has_video']:
+        cap = '' if a.no_captions else f",ass='{ass}'"
+        if t['has_video'] and a.layout == 'fit':
+            # whole 16:9 frame, centred, on a blurred copy of itself: keeps burned-in subtitles and on-screen text whole
+            vf = ('split[bg][fg];[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:4,'
+                  'eq=brightness=-0.10[b];[fg]scale=1080:-2[f];[b][f]overlay=(W-w)/2:(H-h)/2,setsar=1' + cap)
+            inputs = ['-ss', f'{s:.2f}', '-t', f'{d:.2f}', '-i', src]
+        elif t['has_video']:
             cw = int(H * 9 / 16) // 2 * 2
             if cw >= W:  # already vertical or narrow: scale and pad
                 vf = 'scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2'
@@ -331,10 +339,10 @@ def render(a):
                     vf = f"crop={cw}:{H}:'{expr}':0,scale=1080:1920"
                 else:
                     vf = f'crop={cw}:{H}:(iw-{cw})/2:0,scale=1080:1920'
-            vf += f",setsar=1,ass='{ass}'"
+            vf += ',setsar=1' + cap
             inputs = ['-ss', f'{s:.2f}', '-t', f'{d:.2f}', '-i', src]
         else:  # audio-only source: captions on a dark card
-            vf = f"ass='{ass}'"
+            vf = f"ass='{ass}'"  # audio only: the captions are the picture
             inputs = ['-f', 'lavfi', '-t', f'{d:.2f}', '-i', 'color=c=0x111111:s=1080x1920:r=30',
                       '-ss', f'{s:.2f}', '-t', f'{d:.2f}', '-i', src]
         amap = ['-map', '0:v', '-map', '1:a'] if not t['has_video'] else []
@@ -408,6 +416,10 @@ def main():
     k.add_argument('--start', type=float, default=0); k.add_argument('--end', type=float, default=0)
     k.add_argument('--title', default=''); k.add_argument('--clear', action='store_true')
     r.add_argument('--preset', default='veryfast')
+    r.add_argument('--layout', choices=['crop', 'fit'], default='crop',
+                   help='crop: fill 9:16 following the face (default). fit: whole frame on a blurred background, for footage '
+                        'that already has subtitles or on-screen text')
+    r.add_argument('--no-captions', action='store_true', help='do not add captions (footage already has them)')
     v = sp.add_parser('review'); v.add_argument('--work', default='work')
     a = p.parse_args()
     if not shutil.which('ffmpeg'): sys.exit('ffmpeg is not installed')

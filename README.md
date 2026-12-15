@@ -23,6 +23,68 @@ Runs on your own computer, no credits. See [docs/LONG_FOOTAGE.md](docs/LONG_FOOT
 
 ---
 
+## Long footage to shorts: how to use it
+
+Turn hours of podcasts, interviews, webinars or talks into finished vertical shorts (TikTok, Reels, YouTube Shorts).
+Runs on your own computer: no API keys, no credits. Full manual: [docs/LONG_FOOTAGE.md](docs/LONG_FOOTAGE.md).
+
+**Install once**
+
+```bash
+pip install -r requirements-checks.txt
+```
+
+```bash
+./get_models.sh
+```
+
+**Option A: ask Claude Code (easiest).** Open Claude Code in this folder and say what you want, for example:
+
+> Make 10 shorts of 30 to 45 seconds about pricing from the videos in ~/Footage/podcast.
+
+Claude transcribes the footage, reads every candidate with its word times and voice measurements, picks the best
+complete thought for each clip, cuts between words, renders, checks each clip and shows you a review page. Ask for
+changes in plain words ("start clip 4 at 'The real problem is'").
+
+**Option B: run it yourself, four commands**
+
+1. Transcribe everything once (cached, so you can stop and add files later):
+
+```bash
+python3 longclips.py scan ~/Footage/podcast --work work/podcast --language en
+```
+
+2. Make a longlist from a one-line brief (how many, how long, about what):
+
+```bash
+python3 longclips.py find --work work/podcast --brief "10 clips of 30 to 45 seconds about pricing"
+```
+
+3. Read `work/podcast/candidates.md` and record each clip you want, using the times shown in [brackets]. The tool
+snaps to word boundaries and prints the exact first and last words:
+
+```bash
+python3 longclips.py pick --work work/podcast --source episode_12 --start 1832.4 --end 1871.0 --title "Why we doubled our price"
+```
+
+4. Render and review:
+
+```bash
+python3 longclips.py render --work work/podcast
+```
+
+```bash
+python3 longclips.py review --work work/podcast
+```
+
+Footage that already has subtitles or on-screen text: add `--layout fit --no-captions` to the render command.
+
+**What you get per clip:** 1080x1920 at 30 fps, the crop following the speaker's face, captions (fillers removed),
+loudness at -14 LUFS, a `.txt` with title, text and source time code, and a check line: `cut OK` means the clip opens
+and closes on the planned words, `PASS` means it meets the Reels delivery rules.
+
+---
+
 ## New: faces you believe, scenes that hold together
 
 Every film now gets a real-skin restore from one locked face per actor, and an automatic continuity check at every cut that reads the background (people, buses, cars, bikes) and flags anything that jumps, vanishes or moves the wrong way. See [what's new](docs/UPDATES.md).
@@ -70,7 +132,7 @@ the clip check and a human review, exactly as described below.
 9. [Realism checks and finishing](#realism-checks-and-finishing)
 10. [Folder layout](#folder-layout)
 11. [Troubleshooting](#troubleshooting)
-12. [Long footage to shorts](docs/LONG_FOOTAGE.md)
+12. [Long footage to shorts: how to use it](#long-footage-to-shorts-how-to-use-it)
 13. [Credits and third-party software](#credits-and-third-party-software)
 
 ---

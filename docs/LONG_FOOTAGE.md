@@ -89,6 +89,9 @@ Writes `work/podcast/review.html`: every clip side by side with its title, sourc
 - One speaker per clip works best. If a clip ends with the host's next question, pick an earlier out point.
 - Audio-only files (podcasts without video) work too: the clip gets captions on a dark card.
 - Footage that is already vertical is scaled and padded, never cropped.
+- Footage with burned-in subtitles or on-screen text (a finished film, a webinar with slides): render with
+  `--layout fit --no-captions`. The whole frame stays visible on a blurred background, so no text is cut in half and no
+  captions are doubled. The default crop layout is best for raw talking footage: bigger faces, our own captions.
 - For a series, keep one `--work` folder per show; the cache makes reruns fast.
 
 ## Credits
