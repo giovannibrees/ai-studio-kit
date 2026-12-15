@@ -1,0 +1,4 @@
+# For the realism checks (frame_check, peoplecheck, idcheck, lipcheck, align_voice, cutout). Install: pip install -r requirements-checks.txt && ./get_models.sh
+mediapipe>=0.10
+faster-whisper>=1.0
+onnxruntime>=1.17

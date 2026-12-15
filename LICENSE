@@ -1,0 +1,37 @@
+AI Studio Kit License (free to use, not for resale)
+Version 1.0, 15 December 2026
+
+Copyright (c) 2026 Giovanni Brees.
+
+1. What you may do
+   You may download, install, use, copy and change this software (the "Kit"), free of charge, for personal use and
+   for your own business, including paid work for your own clients. For example, you may make videos for your
+   company or for customers and charge for those videos and for your services.
+
+2. What you may not do
+   You may not sell, rent, license or otherwise make the Kit available to others for a fee, alone or bundled with
+   other products, in its original form or changed. This includes selling copies, selling access, offering it as a
+   paid hosted service or app, and selling courses, templates or toolkits that consist mainly of the Kit's code or
+   documentation.
+
+3. Sharing
+   You may share the Kit free of charge, in its original or a changed form, as long as you keep this license and the
+   copyright notice with it and do not charge for it.
+
+4. Your videos
+   The videos, images, scripts and other output you make with the Kit are yours. This license makes no claim on them.
+
+5. Third-party parts
+   Parts made by others (listed in THIRD_PARTY_NOTICES.md, including ffmpeg-skill by kajisho5 under the MIT license)
+   keep their own licenses. This license does not change their terms.
+
+6. No warranty
+   The Kit is provided "as is", without warranty of any kind. You use it at your own risk. The copyright holder is
+   not liable for any claim, damage or cost that arises from using it, including fees charged by the AI services
+   you connect it to.
+
+7. Ending
+   If you break section 2, your permission to use the Kit ends. It comes back if you stop within 30 days of
+   being told.
+
+For permission to sell or resell the Kit, contact the copyright holder by opening an issue in this repository.

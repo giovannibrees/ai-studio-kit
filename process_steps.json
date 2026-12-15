@@ -1,0 +1,343 @@
+{
+ "title": "Video Production Steps",
+ "version": "30 Nov 2026",
+ "always": [
+  "Never spend a credit on a step whose gate the client has not passed.",
+  "Desk first: every file and decision goes on the Video Production Desk before any chat message.",
+  "Every status message gives the step cost and the running project total (credits and dollars, every service).",
+  "Commit and push both repos after every step. No media, no keys, no project info in the kit.",
+  "Every correction the client makes becomes a rule in both repos the same day, and a step on this list if it is a step.",
+  "A defect flagged by a reviewer is fixed or the shot is dropped. It never goes forward as a small leftover.",
+  "At most 3 fix rounds per shot. After that, report the shot with a fallback instead of trying a fourth time.",
+  "Never reword a prompt to get past a content filter. Never AI-upscale a draft that shows a face.",
+  "If a step on this list cannot be done, stop and tell the client. Never skip a step silently."
+ ],
+ "phases": [
+  {
+   "id": "0",
+   "name": "Intake",
+   "gate": null,
+   "steps": [
+    {
+     "t": "Copy INTAKE.md to the project folder and fill in client, product, audience, call to action, length, aspect ratio, delivery resolution, language, voices, budget, deadline and reference films."
+    },
+    {
+     "t": "List the client material on hand: product photos, location photos, actor photos, logos, brand rules."
+    },
+    {
+     "t": "Ask the client once, in one message, for every missing field. Never ask mid-project for anything the form covers."
+    },
+    {
+     "t": "Create the project ledger and the desk prefix, and record the starting balances of Higgsfield, kie.ai and ElevenLabs.",
+     "tool": "ledger.py, desk_state.py"
+    }
+   ]
+  },
+  {
+   "id": "1",
+   "name": "Script and beat tables",
+   "gate": "Gate 1: the client approves the script, the beat tables and the budget envelope.",
+   "steps": [
+    {
+     "t": "Watch the reference films and write down their grammar: shot length, framing, camera moves, how the narrator lands on the picture."
+    },
+    {
+     "t": "Write the promise (what the viewer must understand and feel) and three short concepts."
+    },
+    {
+     "t": "Draft the script: complete narration lines, words per second within range, brand names written phonetically for TTS, no product name that is also a common word."
+    },
+    {
+     "t": "Write a beat table per scene. Each row has the shot id, the time, who is in the shot, the picture, the one action, the framing (waist-up or closer when a face matters), the one camera move, the line over it, and what the viewer must understand.",
+     "why": "Scene 2 zoomed in and out for no reason and the friend stood frozen for 8 s."
+    },
+    {
+     "t": "Check every beat: the action a line names happens in that shot and is still true in the next shot. The person a line is about is in the shot."
+    },
+    {
+     "t": "Plan any reaction as a readable sequence (puzzled, then a small visible 'oh', then a smile), never too subtle and never a big 'wow' face."
+    },
+    {
+     "t": "Run the script check and fix every FAIL.",
+     "tool": "script_check.py --gate"
+    },
+    {
+     "t": "Build the budget envelope per stage (actors, frames, takes, finals, voice, music), assuming two rounds per shot.",
+     "tool": "plan_check.py"
+    },
+    {
+     "t": "Put the script, the beat tables and the budget on the desk and send the client the link. Wait for their yes."
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "name": "Actors and voices",
+   "gate": "Gate 2: the client approves each actor's photo set plus 3 test stills from the trained face, and each voice by ear.",
+   "steps": [
+    {
+     "t": "Write each recurring actor's look: age, explicit skin tone, hair, build, and a locked wardrobe per day including trousers, belt and shoes."
+    },
+    {
+     "t": "Generate candidate faces, give each one the real-skin restore, and let the client pick one face per actor."
+    },
+    {
+     "t": "Lock that face as the actor's face crop."
+    },
+    {
+     "t": "Make about 25 photos per actor (angles, expressions, light, framing), with real unretouched skin and the same age.",
+     "tool": "Higgsfield Soul ID photo set"
+    },
+    {
+     "t": "Add about 10 photos per actor on real phone-photo bases, with a face check against the source person.",
+     "tool": "real phone-photo bases"
+    },
+    {
+     "t": "Remove speckles in code and convert the photos to JPG."
+    },
+    {
+     "t": "Run an independent reviewer at 100% (same person, no wax, no speckles, no age drift) and drop every bad photo.",
+     "tool": "contact sheet + reviewer"
+    },
+    {
+     "t": "Send the client the contact sheets. Drop whatever they flag. Train nothing before their OK."
+    },
+    {
+     "t": "Upload the best 20 photos and train one Soul ID per actor.",
+     "tool": "show_characters train (soul_2)"
+    },
+    {
+     "t": "Save each actor as an Element for video and two-person frames.",
+     "tool": "elements_create"
+    },
+    {
+     "t": "Record every id in assets/higgsfield-ids.md and push."
+    },
+    {
+     "t": "Make 3 test stills per actor from the trained face, run the reviewer on them, and put them on the desk beside the set."
+    },
+    {
+     "t": "Voices: send a 10 s sample of each candidate voice for every speaking character and the narrator. the client picks by ear. Lock one voice id per character.",
+     "why": "A voice labeled American sounded British."
+    },
+    {
+     "t": "Wait for Gate 2."
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "name": "Locations, continuity and sound plan",
+   "gate": null,
+   "steps": [
+    {
+     "t": "Collect one real reference photo per location (their photos first) and per vehicle. Streets look like their references: mixed facades, cars parked on both sides, bikes, a few people."
+    },
+    {
+     "t": "Build each set in 3D Jutsu: facade, doors, windows, furniture, leads and extras, with one camera per shot (at most 2 renders per operation).",
+     "tool": "blocking/, from_blocking.py"
+    },
+    {
+     "t": "Write the location map per scene: where each shot stands, which way it faces, what is behind it. Two shots facing opposite ways never share a background."
+    },
+    {
+     "t": "Write the continuity sheet in shots.json: set, extras_timeline, props_timeline, wardrobe, and a moving block per shot (each moving car, bus or walker, its direction relative to camera, and where it is by the end)."
+    },
+    {
+     "t": "Make product masters per angle with real-size anchors, and lock one product crop.",
+     "tool": "render.py"
+    },
+    {
+     "t": "Write the sound plan per scene: real recorded street bed (Epidemic), vehicle sounds tied to the picture, background talk as fragments, narrator lines, dialogue, Foley, music."
+    },
+    {
+     "t": "Write the look sheet (palette, lens, light states, grade).",
+     "tool": "look.py"
+    },
+    {
+     "t": "Create scenes/<scene>.json with the beat rows and empty evidence fields for the scene gate."
+    },
+    {
+     "t": "Lint every prompt: no signs, plates, text, logos, crowds, physics, more than one camera move, or watermarks.",
+     "tool": "prompt_lint.py"
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "name": "Start frames",
+   "gate": "Gate 3: the client approves the frame board of the scene.",
+   "steps": [
+    {
+     "t": "Generate each scene's first frame from the actor Elements or Soul IDs, the location photo, the 3D camera render and the vehicle photos. Vehicles are always generated, never pasted.",
+     "why": "A pasted coach looked flat and fake."
+    },
+    {
+     "t": "Write the prompt with the equipment (lens, light), the stated direction of every moving element, one cup per seated person, clean props, and 'no text, no logos, no watermarks'."
+    },
+    {
+     "t": "Run the face-standard pass on every visible face, wide shots included: soften the face crop (SOFTEN 2.0, CROP=2 on 4K), then one Nano Banana Pro restore with the locked face, with pose and expression locked in the prompt.",
+     "tool": "patch_edit.py, alex_face_pass.py"
+    },
+    {
+     "t": "Remove speckles in code and compare each face with the locked skin standard at 100%."
+    },
+    {
+     "t": "Check the plates are blank, the frame corners are free of watermarks, and the edit depth is 2 at most."
+    },
+    {
+     "t": "Run the frame checks: people count, identity against the locked faces, cups, text, cars near crossings.",
+     "tool": "frame_qa.py, qa.py keys"
+    },
+    {
+     "t": "Run an independent reviewer on every frame against its beat row, the location map and the continuity sheet. Never show it my own conclusions."
+    },
+    {
+     "t": "Fix everything flagged (targeted edit first, regenerate second) and re-run the checks. 3 rounds at most."
+    },
+    {
+     "t": "Run the render gate for each shot. BLOCKED means no spend.",
+     "tool": "scene_gate.py <scene>.json render <shot>"
+    },
+    {
+     "t": "Put the frame board on the desk, update the totals, push, and wait for Gate 3."
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "name": "Takes, clip by clip",
+   "gate": "Gate 4: the client approves each batch of 3 reviewed clips before the next batch starts.",
+   "steps": [
+    {
+     "t": "Pick the route per shot: MAGI-2 for silent takes; Seedance 2.5 omni_reference with audio_references for anyone who talks, background talkers included (audio padded to 2-30 s).",
+     "why": "the friend held his hand out with a still mouth while the voice said he was talking."
+    },
+    {
+     "t": "Set the take length: 10 s when the shot must end on a finished action."
+    },
+    {
+     "t": "Write the take prompt: one action, one camera move, the extras' small action, each mover's direction, the actor Elements as references."
+    },
+    {
+     "t": "Show the estimate and check the balance covers it plus 10%.",
+     "tool": "ledger.py gate"
+    },
+    {
+     "t": "Render two 480p drafts per shot, in batches of 3 shots."
+    },
+    {
+     "t": "Run the motion gate and the clip checks (reversals, pop-ins, morphs, text, people count).",
+     "tool": "takes.py score, clip_qa.py"
+    },
+    {
+     "t": "Watch every draft at full speed against the beat action: talkers talk the whole time, reactions read, eyelines and mouths are right, nothing moves backwards."
+    },
+    {
+     "t": "Run an independent reviewer per take (face against the locked crop, product, wardrobe, positions against the neighbouring shots, the beat) and record the verdict.",
+     "tool": "studio.py reviewed"
+    },
+    {
+     "t": "Render the picked draft at 1080p from its draft job id. Compare it with the draft frame by frame and run the motion gate on it. If the final is blocked, retry it identically or re-take; never reword, never upscale."
+    },
+    {
+     "t": "For the next shot in a chained scene, restore the out-frame of the approved take and start from it (2 to 3 chained shots at most, then a fresh frame).",
+     "tool": "face-standard pass on the out-frame"
+    },
+    {
+     "t": "Put the 3 reviewed clips on the desk with the totals, push, and wait for their yes."
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "name": "Assemble and mix the scene",
+   "gate": null,
+   "steps": [
+    {
+     "t": "Assemble frame-exact with every join matched in position, color and sharpness. No frame-rate filters.",
+     "tool": "assemble.py",
+     "why": "The 0:05 and 0:08 hops and color jumps."
+    },
+    {
+     "t": "Check each cut pair for movers that grow, appear or vanish.",
+     "tool": "cut_check.py"
+    },
+    {
+     "t": "Measure jitter and sharpness: jitter within limits, sharpness within 25% across shots.",
+     "tool": "qa.py motion"
+    },
+    {
+     "t": "Mix per the sound plan: street bed, vehicle sounds, muffled talk under any silent talking, narrator lines on their pictures, the spoken line 6 dB over the bed, ducking, and only the speaker's own voice kept from talking takes.",
+     "tool": "mix_scene2.sh pattern"
+    },
+    {
+     "t": "Transcribe every voice line and check it word for word.",
+     "tool": "faster-whisper"
+    },
+    {
+     "t": "Check audibility in the phone range (300 Hz to 8 kHz) and export an ambience-only check file."
+    },
+    {
+     "t": "Confirm the mix did not touch the picture (framemd5)."
+    },
+    {
+     "t": "Run an independent reviewer on the whole scene with the beat table: story sense, joins, faces, background, sound."
+    },
+    {
+     "t": "Run the send gate. BLOCKED means it does not go to the client.",
+     "tool": "scene_gate.py <scene>.json send"
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "name": "Deliver the scene",
+   "gate": "Gate 5: the client approves the scene. Only then does the next scene start (back to step 4).",
+   "steps": [
+    {
+     "t": "Upload a 1080p review copy at 2.6 Mbps or more to the desk, with a review flag, the status, spend against the envelope, and the totals."
+    },
+    {
+     "t": "Commit and push both repos."
+    },
+    {
+     "t": "Send one message: what changed, what needs their yes, the step cost and the project total."
+    },
+    {
+     "t": "Turn every note he gives into a rule in both repos the same day, then fix and resend."
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "name": "Film and delivery",
+   "gate": "Gate 6: the client approves the full draft film. Gate 7: he signs off the final.",
+   "steps": [
+    {
+     "t": "Cut all approved scenes together with music, the end card and the one grade from the look sheet. Run the variety check.",
+     "tool": "look.py grade, diversity.py"
+    },
+    {
+     "t": "Final mix to -16 LUFS, check phone-range audibility again."
+    },
+    {
+     "t": "Run the motion checks and an independent reviewer on the whole film."
+    },
+    {
+     "t": "Put the draft film on the desk with the totals and wait for Gate 6."
+    },
+    {
+     "t": "Render any remaining finals, make the 1080p master, and make a 4K version if asked (topaz upscale of the master)."
+    },
+    {
+     "t": "Deliver: desk, Google Drive with link sharing (ask the first time in a session), cost sheet, final totals."
+    },
+    {
+     "t": "Update the handover file, delete superseded renders, and push both repos."
+    }
+   ]
+  }
+ ],
+ "approver": "the client"
+}
