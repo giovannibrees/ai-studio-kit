@@ -40,7 +40,7 @@ pip install -r requirements-checks.txt
 
 **Option A: ask Claude Code (easiest).** Open Claude Code in this folder and say what you want, for example:
 
-> Make 10 shorts of 30 to 45 seconds about pricing from the videos in ~/Footage/podcast.
+> Make 10 shorts of 30 to 45 seconds about pricing from the videos in ~/Footage/podcast, only the guest, tight.
 
 Claude transcribes the footage, reads every candidate with its word times and voice measurements, picks the best
 complete thought for each clip, cuts between words, renders, checks each clip and shows you a review page. Ask for
@@ -67,22 +67,26 @@ snaps to word boundaries and prints the exact first and last words:
 python3 longclips.py pick --work work/podcast --source episode_12 --start 1832.4 --end 1871.0 --title "Why we doubled our price"
 ```
 
-4. Render and review:
+4. Render, then review in your browser (keep, drop, move a cut, change a title; Save, then render again and only the
+changed clips are redone):
 
 ```bash
-python3 longclips.py render --work work/podcast
+python3 longclips.py render --work work/podcast --formats 9x16,1x1
 ```
 
 ```bash
-python3 longclips.py review --work work/podcast
+python3 longclips.py review --work work/podcast --serve
 ```
 
 Footage that already has subtitles or on-screen text is detected automatically: no second layer of captions, and the
 whole frame is kept so no text is cut in half. Override with `--layout crop|fit` and `--captions on|off`.
 
-**What you get per clip:** 1080x1920 at 30 fps, the crop following the speaker's face, captions (fillers removed),
-loudness at -14 LUFS, a `.txt` with title, text and source time code, and a check line: `cut OK` means the clip opens
-and closes on the planned words, `PASS` means it meets the Reels delivery rules.
+**What you get per clip:** 1080x1920 at 30 fps with the crop following whoever is talking, the hook title for the
+first two seconds, word-by-word captions (fillers removed), loudness at -14 LUFS, a cover image, optional square and
+4:5 versions, a `.txt` with title, text and source time code, and a check line: `cut OK` means the clip opens and
+closes on the planned words, `PASS` means it meets the platform's delivery rules. Cuts start on the breath before the
+first word and end once the last word has died away. Add `--pace tight` (or "tight" in the brief) to cut pauses and
+"um"s. All options: [docs/LONG_FOOTAGE.md](docs/LONG_FOOTAGE.md).
 
 ---
 

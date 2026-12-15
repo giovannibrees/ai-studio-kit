@@ -124,5 +124,10 @@ Read `README.md` for the flow and `docs/SCRIPTS.md` before writing any script.
 - Never pick a clip that starts mid-sentence, ends on a question or another speaker, or runs past the length in the brief.
   Read the transcript before every pick; the machine ranking is only a longlist.
 - A render line with CUT CHECK FAILED is fixed (new in or out point) before anyone sees the clip.
+- Speakers: transcripts carry S1, S2 (S1 talks most). Honor "only the guest" (S1) or a named label from the brief;
+  never pick a clip whose last sentence is another speaker. Check the speaker tags in candidates.md before picking.
+- Look at the cover image and two frames of every rendered clip before sending: the crop must sit on the person
+  speaking, and no text may appear twice.
+- The user's review decisions (review --serve or apply) are final; render again, which only redoes changed clips.
 - `.claude/skills/ffmpeg-skill/` is kajisho5/ffmpeg-skill (MIT, unchanged). Keep its LICENSE and UPSTREAM.md, and keep
   the credit in README.md and THIRD_PARTY_NOTICES.md.
