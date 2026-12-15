@@ -77,7 +77,8 @@ python3 longclips.py render --work work/podcast
 python3 longclips.py review --work work/podcast
 ```
 
-Footage that already has subtitles or on-screen text: add `--layout fit --no-captions` to the render command.
+Footage that already has subtitles or on-screen text is detected automatically: no second layer of captions, and the
+whole frame is kept so no text is cut in half. Override with `--layout crop|fit` and `--captions on|off`.
 
 **What you get per clip:** 1080x1920 at 30 fps, the crop following the speaker's face, captions (fillers removed),
 loudness at -14 LUFS, a `.txt` with title, text and source time code, and a check line: `cut OK` means the clip opens

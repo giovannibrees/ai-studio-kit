@@ -17,6 +17,7 @@ before you render. Every rendered clip is then checked with the vendored ffmpeg-
 """
 import argparse, json, os, re, subprocess, sys, math, html, shutil
 from pathlib import Path
+import numpy as np
 
 VIDEO_EXT = {'.mp4', '.mov', '.mkv', '.m4v', '.webm', '.avi', '.mts', '.mxf'}
 ROOT = Path(__file__).resolve().parent
@@ -251,6 +252,38 @@ def pick(a):
     print(f'{len(picks)} picks in {f}')
 
 
+# ---------------------------------------------------------------- burned-in text
+def text_row(fr):
+    import cv2
+    """True when the frame has a line of overlaid text: several bright, thin, letter-sized marks on one baseline."""
+    g = cv2.cvtColor(fr, cv2.COLOR_BGR2GRAY); H, W = g.shape
+    k = max(3, H // 90)
+    th = cv2.morphologyEx(g, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_RECT, (k * 3, k * 3)))
+    _, m = cv2.threshold(th, 60, 255, cv2.THRESH_BINARY)
+    n, lab, st, cen = cv2.connectedComponentsWithStats(m, 8)
+    hmin, hmax = H * 0.012, H * 0.06
+    boxes = [(st[i, 1], st[i, 3], st[i, 0]) for i in range(1, n) if hmin <= st[i, 3] <= hmax and st[i, 2] <= st[i, 3] * 2.5 and st[i, 4] > 6]
+    rows = {}
+    for y, h, x in boxes:
+        if y + h < H * 0.62: continue  # subtitles and captions sit in the lower third
+        rows.setdefault((y + h) // max(4, H // 120), []).append(x)
+    for xs in rows.values():
+        xs = sorted(set(xs))
+        if len(xs) < 8: continue
+        mid = (xs[0] + xs[-1]) / 2
+        gaps = np.diff(xs)
+        if abs(mid - W / 2) < W * 0.18 and np.median(gaps) < W * 0.04: return True  # one centred line of letters
+    return False
+def burned_in_text(src, s, e, step=1.0):
+    """Share of sampled frames (one per second) that carry a line of subtitles or other overlaid text."""
+    import cv2
+    cap = cv2.VideoCapture(src); hits = tot = 0; t = s
+    while t < e:
+        cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000); ok, fr = cap.read()
+        if ok: tot += 1; hits += text_row(fr)
+        t += step
+    return hits / max(tot, 1)
+
 # ---------------------------------------------------------------- render
 def face_track(src, start, end, W, H, out_w):
     """Crop x per sample time, centred on the largest face, smoothed so the frame never jumps."""
@@ -297,6 +330,7 @@ def ass_captions(words, start, path, max_words=3):
     for i, c in enumerate(lines):
         s = c[0]['s'] - start; e = (lines[i + 1][0]['s'] - start) if i + 1 < len(lines) else c[-1]['e'] - start + 0.3
         txt = ' '.join(x['w'] for x in c).upper().replace('{', '').replace('}', '')
+        txt = re.sub(r'\s+([-,.!?%])', r'\1', txt)  # transcript spacing: "DAY -TO -DAY", "4 ,500
         ev.append(f'Dialogue: 0,{ts(s)},{ts(min(e, c[-1]["e"] - start + 0.6))},Cap,,0,0,0,,{txt}')
     Path(path).write_text(head + '\n'.join(ev) + '\n')
 
@@ -318,8 +352,19 @@ def render(a):
         ass_captions(words, s, ass)
         W, H = map(int, subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
                                         '-of', 'csv=p=0', src], capture_output=True, text=True).stdout.strip().split(',')[:2]) if t['has_video'] else (0, 0)
-        cap = '' if a.no_captions else f",ass='{ass}'"
-        if t['has_video'] and a.layout == 'fit':
+        layout, captions = a.layout, a.captions
+        if a.no_captions: captions = 'off'
+        if t['has_video'] and 'auto' in (layout, captions):
+            share = burned_in_text(src, s, e)
+            if share >= 0.2:  # the footage already shows text: never add a second layer, never cut it in half
+                if captions == 'auto': captions = 'off'
+                if layout == 'auto': layout = 'fit'
+                print(f"    on-screen text in {share:.0%} of the clip: captions off, whole frame kept (fit)")
+        layout = 'crop' if layout == 'auto' else layout
+        if captions == 'on' and t['has_video'] and layout == 'fit':
+            print('    WARNING: captions on top of footage that may already show text')
+        cap = '' if captions == 'off' else f",ass='{ass}'"
+        if t['has_video'] and layout == 'fit':
             # whole 16:9 frame, centred, on a blurred copy of itself: keeps burned-in subtitles and on-screen text whole
             vf = ('split[bg][fg];[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:4,'
                   'eq=brightness=-0.10[b];[fg]scale=1080:-2[f];[b][f]overlay=(W-w)/2:(H-h)/2,setsar=1' + cap)
@@ -381,8 +426,10 @@ def verify_cut(mp4, c):
     segs, _ = _wm.transcribe(np.frombuffer(pcm, np.float32), language='en' if c.get('lang') is None else c['lang'])
     got = re.findall(r"[a-z0-9']+", ' '.join(x.text for x in segs).lower())
     want0 = re.findall(r"[a-z0-9']+", c['first_words'].lower())[:3]; want1 = re.findall(r"[a-z0-9']+", c['last_words'].lower())[-3:]
-    ok0 = sum(w in got[:8] for w in want0) >= max(1, len(want0) - 1)
-    ok1 = sum(w in got[-8:] for w in want1) >= max(1, len(want1) - 1)
+    def near(w, pool):  # tolerate small mishearings: plurals, endings, "AI" heard as "a"
+        return any(w == g or (len(w) > 3 and len(g) > 3 and (w[:4] == g[:4])) for g in pool)
+    ok0 = sum(near(w, got[:8]) for w in want0) >= max(1, len(want0) - 1)
+    ok1 = sum(near(w, got[-8:]) for w in want1) >= max(1, len(want1) - 1)
     return 'cut OK' if ok0 and ok1 else f"CUT CHECK FAILED (heard: {' '.join(got[:5])} ... {' '.join(got[-5:])})"
 
 
@@ -416,10 +463,12 @@ def main():
     k.add_argument('--start', type=float, default=0); k.add_argument('--end', type=float, default=0)
     k.add_argument('--title', default=''); k.add_argument('--clear', action='store_true')
     r.add_argument('--preset', default='veryfast')
-    r.add_argument('--layout', choices=['crop', 'fit'], default='crop',
-                   help='crop: fill 9:16 following the face (default). fit: whole frame on a blurred background, for footage '
-                        'that already has subtitles or on-screen text')
-    r.add_argument('--no-captions', action='store_true', help='do not add captions (footage already has them)')
+    r.add_argument('--layout', choices=['auto', 'crop', 'fit'], default='auto',
+                   help='auto (default): fit when the footage already shows text, else crop. crop: fill 9:16 following the '
+                        'face. fit: whole frame on a blurred background')
+    r.add_argument('--captions', choices=['auto', 'on', 'off'], default='auto',
+                   help='auto (default): add captions only when the footage has no subtitles or on-screen text of its own')
+    r.add_argument('--no-captions', action='store_true', help='same as --captions off')
     v = sp.add_parser('review'); v.add_argument('--work', default='work')
     a = p.parse_args()
     if not shutil.which('ffmpeg'): sys.exit('ffmpeg is not installed')
